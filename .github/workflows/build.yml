@@ -1,0 +1,37 @@
+name: Build ESP32-C3 BIN
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v1
+        with:
+          version: latest
+
+      - name: Configure ESP32 board and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "Adafruit SSD1306" "Adafruit GFX Library"
+
+      - name: Compile for ESP32-C3
+        run: |
+          mkdir -p build_out
+          arduino-cli compile --fqbn esp32:esp32:esp32c3 --output-dir build_out mochan.ino
+
+      - name: Upload BIN artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mochan-esp32c3-bin
+          path: build_out/*.bin
